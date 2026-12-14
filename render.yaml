@@ -1,0 +1,25 @@
+# Render Blueprint: New → Blueprint → pick this repo. Secrets are entered in the dashboard.
+services:
+  - type: web
+    name: icohn-2026
+    runtime: node
+    plan: starter # the free plan sleeps after 15 min idle; guests would wait ~1 min on first visit
+    region: frankfurt # closest Render region to Nigeria
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_PUBLIC_SITE_URL
+        value: https://icohn-2026.onrender.com
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REFRESH_TOKEN
+        sync: false
+      - key: GOOGLE_DRIVE_FOLDER_ID
+        sync: false
+      - key: GOOGLE_RSVP_SHEET_ID
+        sync: false
