@@ -1,4 +1,4 @@
-import { IntroGate, introGateScript } from "@/components/IntroGate";
+import { IntroGate } from "@/components/IntroGate";
 import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/sections/Hero";
 import { Invitation } from "@/components/sections/Invitation";
@@ -36,7 +36,6 @@ export default function Home() {
 
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: introGateScript }} />
       {jsonLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       )}

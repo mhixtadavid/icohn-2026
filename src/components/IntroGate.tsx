@@ -1,28 +1,18 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { wedding } from "@/content/wedding";
 import { formatLongDate } from "@/lib/format";
 import { Ornament } from "./ui/Ornament";
 
-const KEY = "wedding-intro-seen";
-
 /**
- * Inline script for <head>: marks returning visitors before first paint so
- * the gate never flashes for them.
+ * Shown on every visit: the "Open invitation" tap is what lets the browser start the
+ * background music (browsers block sound until the visitor taps or clicks).
  */
-export const introGateScript = `try{if(sessionStorage.getItem("${KEY}"))document.documentElement.dataset.introSeen="1"}catch(e){}`;
-
 export function IntroGate() {
   const [dismissed, setDismissed] = useState(false);
-  // Set by introGateScript before hydration; the server always renders the gate.
-  const seenBefore = useSyncExternalStore(
-    () => () => {},
-    () => Boolean(document.documentElement.dataset.introSeen),
-    () => false,
-  );
-  const open = !dismissed && !seenBefore;
+  const open = !dismissed;
 
   useEffect(() => {
     if (!open) return;
@@ -33,9 +23,6 @@ export function IntroGate() {
   }, [open]);
 
   const enter = () => {
-    try {
-      sessionStorage.setItem(KEY, "1");
-    } catch {}
     setDismissed(true);
     window.dispatchEvent(new Event("wedding:entered"));
   };

@@ -123,9 +123,6 @@
   background-size: 3px 3px;
 }
 
-html[data-intro-seen] .intro-gate {
-  display: none;
-}
 
 @keyframes kenburns {
   from {
