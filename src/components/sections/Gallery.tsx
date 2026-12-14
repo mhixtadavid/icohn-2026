@@ -1,14 +1,19 @@
 "use client";
 
 import Image from "next/image";
+import { blurProps } from "@/lib/photo-blur";
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { photoCategories, photos, type PhotoCategory } from "@/content/photos";
 import { SectionHeading } from "../ui/SectionHeading";
 import { Lightbox } from "../Lightbox";
 
+/** Photos shown at first, and added per "Show more" tap, so phones don't fetch all at once. */
+const BATCH = 12;
+
 export function Gallery() {
   const [filter, setFilter] = useState<PhotoCategory | "all">("all");
+  const [limit, setLimit] = useState(BATCH);
   const [open, setOpen] = useState<number | null>(null);
 
   const shown = useMemo(
@@ -27,7 +32,10 @@ export function Gallery() {
           <button
             key={c.id}
             type="button"
-            onClick={() => setFilter(c.id)}
+            onClick={() => {
+              setFilter(c.id);
+              setLimit(BATCH);
+            }}
             aria-pressed={filter === c.id}
             className={`eyebrow min-h-11 rounded-full px-5 text-[0.62rem] transition ${
               filter === c.id ? "bg-gold-500 text-wine-950" : "text-ivory/70 ring-1 ring-ivory/20 hover:text-ivory hover:ring-ivory/50"
@@ -44,7 +52,7 @@ export function Gallery() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         className="mx-auto mt-12 max-w-7xl columns-2 gap-3 sm:gap-4 md:columns-3 xl:columns-4">
-          {shown.map((p, i) => (
+          {shown.slice(0, limit).map((p, i) => (
             <li key={p.src} className="mb-3 break-inside-avoid sm:mb-4">
               <button
                 type="button"
@@ -54,6 +62,7 @@ export function Gallery() {
               >
                 <Image
                   src={p.src}
+                  {...blurProps(p.src)}
                   alt={p.alt}
                   width={p.width}
                   height={p.height}
@@ -66,6 +75,14 @@ export function Gallery() {
             </li>
           ))}
       </motion.ul>
+
+      {shown.length > limit && (
+        <div className="mt-12 text-center">
+          <button type="button" onClick={() => setLimit((l) => l + BATCH)} className="btn-outline">
+            Show more photos ({shown.length - limit} more)
+          </button>
+        </div>
+      )}
 
       <Lightbox photos={shown} index={open} onClose={() => setOpen(null)} onChange={setOpen} />
     </section>

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { blurProps } from "@/lib/photo-blur";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { ArrowDown } from "lucide-react";
@@ -38,6 +39,7 @@ export function Hero() {
           >
             <Image
               src={slide.src}
+              {...blurProps(slide.src)}
               alt={slide.alt}
               fill
               priority={index === 0}

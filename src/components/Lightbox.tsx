@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { blurProps } from "@/lib/photo-blur";
 import { AnimatePresence, motion, type PanInfo } from "motion/react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
@@ -88,6 +89,7 @@ export function Lightbox({
             >
               <Image
                 src={photo.src}
+                {...blurProps(photo.src)}
                 alt={photo.alt}
                 fill
                 sizes="94vw"

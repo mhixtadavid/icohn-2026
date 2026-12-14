@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { blurProps } from "@/lib/photo-blur";
 import { wedding } from "@/content/wedding";
 import { SectionHeading } from "../ui/SectionHeading";
 import { Reveal } from "../ui/Reveal";
@@ -43,6 +44,7 @@ export function Story() {
                   <div className="relative aspect-[4/5] overflow-hidden">
                     <Image
                       src={c.photo}
+                      {...blurProps(c.photo)}
                       alt={c.photoAlt}
                       fill
                       sizes="(min-width: 768px) 45vw, 90vw"

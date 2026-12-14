@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { blurProps } from "@/lib/photo-blur";
 import { useState } from "react";
 import { wedding } from "@/content/wedding";
 import { invitationCard } from "@/content/photos";
@@ -58,6 +59,7 @@ export function Invitation() {
           >
             <Image
               src={invitationCard.src}
+              {...blurProps(invitationCard.src)}
               alt={invitationCard.alt}
               width={invitationCard.width}
               height={invitationCard.height}

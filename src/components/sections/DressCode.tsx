@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { blurProps } from "@/lib/photo-blur";
 import { wedding } from "@/content/wedding";
 import { SectionHeading } from "../ui/SectionHeading";
 import { Reveal } from "../ui/Reveal";
@@ -33,6 +34,7 @@ export function DressCode() {
           <div className="relative mt-12 aspect-[3/4] overflow-hidden">
             <Image
               src="/photos/trad-bride-stairs.jpg"
+              {...blurProps("/photos/trad-bride-stairs.jpg")}
               alt="Chinwe in burgundy lace"
               fill
               sizes="(min-width: 1024px) 14rem, 45vw"
@@ -42,6 +44,7 @@ export function DressCode() {
           <div className="relative aspect-[3/4] overflow-hidden">
             <Image
               src="/photos/trad-groom-stairs.jpg"
+              {...blurProps("/photos/trad-groom-stairs.jpg")}
               alt="Ogbonnaya in burgundy traditional attire"
               fill
               sizes="(min-width: 1024px) 14rem, 45vw"

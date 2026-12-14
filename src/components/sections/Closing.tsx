@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { blurProps } from "@/lib/photo-blur";
 import Link from "next/link";
 import { wedding } from "@/content/wedding";
 import { formatLongDate, formatShortDate } from "@/lib/format";
@@ -25,6 +26,7 @@ export function Closing() {
       <section className="relative isolate overflow-hidden bg-wine-950 text-ivory">
         <Image
           src={wedding.closing.photo}
+          {...blurProps(wedding.closing.photo)}
           alt="Chinwe and Ogbonnaya in burgundy traditional attire"
           fill
           sizes="100vw"
