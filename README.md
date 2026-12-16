@@ -87,7 +87,7 @@ npm run dev                  # http://localhost:3000
 
 ## Still needed from the couple
 - [ ] Church location pin (Google Maps share link) for exact directions
-- [ ] Ceremony end time (calendar entries assume 12:00 PM) and reception start time, if fixed
+- [ ] Ceremony end time (calendar entries assume 2:00 PM) and reception start time, if fixed
 - [ ] Love story text and a short message to guests (`src/content/wedding.ts`)
 - [ ] Traditional wedding details, if it should appear
 - [ ] RSVP deadline; whether plus-ones are allowed

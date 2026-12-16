@@ -70,6 +70,11 @@ export function Invitation() {
               View invitation card
             </span>
           </button>
+          {/* The printed card says 10:00 AM; the time has since changed. */}
+          <p className="mt-14 border border-wine-700/30 bg-wine-700/5 px-4 py-3 text-center text-sm text-wine-900">
+            <strong className="font-medium">Please note:</strong> the ceremony now starts at{" "}
+            <strong className="font-medium">{formatTime(wedding.weddingDate)}</strong>, not the time on the card.
+          </p>
         </Reveal>
       </div>
       <Lightbox photos={[invitationCard]} index={open} onClose={() => setOpen(null)} onChange={setOpen} />

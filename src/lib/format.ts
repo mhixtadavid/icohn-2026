@@ -25,7 +25,7 @@ export function formatShortDate(iso: string): string {
   return `${get("day")}.${get("month")}.${get("year")}`;
 }
 
-/** "10:00 AM" in Lagos time. */
+/** "12:00 PM" in Lagos time. */
 export function formatTime(iso: string): string {
   return new Intl.DateTimeFormat("en-NG", {
     timeZone: tz,

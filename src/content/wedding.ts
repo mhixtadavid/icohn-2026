@@ -110,7 +110,7 @@ export const wedding: WeddingConfig = {
   tagline: "Two hearts, one journey, forever together",
 
   /** Main moment used by the countdown: the solemnization. */
-  weddingDate: "2026-12-19T10:00:00+01:00",
+  weddingDate: "2026-12-19T12:00:00+01:00",
   timeZone: "Africa/Lagos",
   locationLine: "Rivers State, Nigeria",
 
@@ -145,12 +145,12 @@ export const wedding: WeddingConfig = {
       id: "ceremony",
       label: "The Ceremony",
       title: "Solemnization of Holy Matrimony",
-      start: "2026-12-19T10:00:00+01:00",
+      start: "2026-12-19T12:00:00+01:00", // moved from 10:00 AM (confirmed 16 Dec 2026)
       // The card gives a start time only. Two hours is an estimate used for
       // calendar entries. TODO(couple): confirm the end time.
-      end: "2026-12-19T12:00:00+01:00",
+      end: "2026-12-19T14:00:00+01:00",
       endIsEstimate: true,
-      timingNote: "10:00 AM prompt",
+      timingNote: "12:00 PM prompt",
       description:
         "The families of Okeke and Aja cordially invite you to the solemnization of holy matrimony of their children, Chinwe Favour and Ogbonnaya Noble.",
       venue: churchVenue,
