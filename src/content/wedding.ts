@@ -237,17 +237,13 @@ export const wedding: WeddingConfig = {
   },
 
   /**
-   * Debussy, "Clair de lune" (composition public domain), performed by Laurens Goedhart (2011),
-   * recording licensed CC BY 3.0 via Wikimedia Commons, re-encoded to AAC. Attribution is required.
-   * To swap in a licensed song, drop the file in /public/audio and update src, title and credit.
+   * "Obim" by Timi Dakolo ft. Ebuka & Noble Igwe, chosen by the couple (16 Dec 2026).
+   * Supplied as an MP3, re-encoded to AAC 96 kbps. Commercial recording: rights not cleared.
    */
   music: {
-    src: "/audio/clair-de-lune.m4a",
-    title: "Clair de lune · Debussy",
-    credit: {
-      text: "Music: “Clair de lune” (Debussy), performed by Laurens Goedhart, CC BY 3.0",
-      href: "https://commons.wikimedia.org/wiki/File:Clair_de_lune_(Claude_Debussy)_Suite_bergamasque.ogg",
-    },
+    src: "/audio/obim.m4a",
+    title: "Obim · Timi Dakolo ft. Ebuka & Noble Igwe",
+    credit: null,
   },
 
   /** TODO(couple): Instagram/TikTok links, if they'd like them shown. */

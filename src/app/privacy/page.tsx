@@ -27,8 +27,7 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p>
-        We do not use analytics, advertising or tracking cookies. The site stores two small settings in your browser for
-        the current visit only: whether you have opened the invitation, and whether you paused the music.
+        We do not use analytics, advertising or cookies, and the site stores nothing in your browser.
       </p>
 
       <h2>Where it goes</h2>

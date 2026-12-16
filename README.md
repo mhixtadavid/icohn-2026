@@ -92,4 +92,4 @@ npm run dev                  # http://localhost:3000
 - [ ] Traditional wedding details, if it should appear
 - [ ] RSVP deadline; whether plus-ones are allowed
 - [ ] Hashtag and social links (optional)
-- [ ] Background music: currently Debussy's *Clair de lune* (CC BY 3.0, credited in the footer). To use a different song, put a file **you have a licence for** in `public/audio/` and update `music` in `src/content/wedding.ts` (`src`, `title`, `credit`).
+- [ ] Background music: "Obim" by Timi Dakolo ft. Ebuka & Noble Igwe (`public/audio/obim.m4a`), chosen by the couple. It's a commercial recording: get the rights holders' permission before the site is public. To change it, replace the file and update `music` in `src/content/wedding.ts`.
