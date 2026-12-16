@@ -183,42 +183,44 @@ export const wedding: WeddingConfig = {
   story: {
     intro:
       "Every love story is beautiful, but ours is our favourite. Here is a glimpse of the road that led us to forever.",
+    // In the couple's own words (sent 16 Dec 2026), with light spelling fixes only.
     chapters: [
       {
         id: "met",
-        kicker: "Chapter One",
-        title: "How we met",
-        body: null, // TODO(couple)
+        kicker: "2021",
+        title: "The first hello",
+        body: "We met at school. A simple hello that neither of us thought would mean so much.",
         photo: "/photos/casual-couple.jpg",
         photoAlt: "Chinwe and Ogbonnaya sitting together outdoors",
       },
       {
-        id: "milestones",
+        id: "friendship",
         kicker: "Chapter Two",
-        title: "Moments that mattered",
-        body: null, // TODO(couple)
+        title: "The friendship",
+        body: "Long talks, lots of laughter, arguments, annoying moments, little misunderstandings. This is the most interesting part of our journey.",
         photo: "/photos/garden-couple-2.jpg",
         photoAlt: "The couple laughing together in a garden",
       },
       {
-        id: "proposal",
+        id: "love",
         kicker: "Chapter Three",
+        title: "The day love came",
+        body: "One amazing day, friendship quietly turned into something deeper. We both knew it was love.",
+        photo: "/photos/garden-studio-couple.jpg",
+        photoAlt: "A studio portrait of the couple",
+      },
+      {
+        id: "proposal",
+        kicker: "Chapter Four",
         title: "The proposal",
-        body: null, // TODO(couple)
+        body: "Hmmm, Noble Ogbonnaya (my man) is a very interesting and funny guy. That fateful evening we were just gisting as usual, and he casually popped the question. Caught unawares, but with a bright smile, I slowly said yes, and forever began. Just like they say, “great things come in little packages.”",
         photo: "/photos/white-gaze.jpg",
         photoAlt: "Chinwe in white lace gazing at Ogbonnaya",
       },
-      {
-        id: "families",
-        kicker: "Chapter Four",
-        title: "Two families, one home",
-        body: null, // TODO(couple)
-        photo: "/photos/trad-with-parents.jpg",
-        photoAlt: "The couple in traditional attire with family",
-      },
     ],
-    /** TODO(couple): a short personal message to guests. */
-    messageToGuests: null,
+    /** Drafted for the couple at the developer's request (16 Dec 2026); they may reword it. */
+    messageToGuests:
+      "Thank you for being part of our story. Your love, prayers and support have carried us this far, and we can't wait to celebrate this new beginning with you.",
   },
 
   closing: {
