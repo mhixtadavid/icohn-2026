@@ -54,7 +54,7 @@ export default function PrivacyPage() {
 
       <h2>Other services</h2>
       <p>
-        The site is hosted by Render, whose servers keep short-lived technical logs (such as IP addresses) to run and
+        The site is hosted by Netlify, whose servers keep short-lived technical logs (such as IP addresses) to run and
         protect the site. The venue map is provided by Google Maps, under Google&apos;s own privacy policy.
       </p>
 
