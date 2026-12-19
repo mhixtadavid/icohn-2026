@@ -75,6 +75,8 @@ export interface WeddingConfig {
     title: string | null;
     credit: { text: string; href: string } | null;
   };
+  /** Guest uploads go straight from the browser to Cloudinary (unsigned preset; public values only). */
+  uploads: { cloudName: string; uploadPreset: string; folder: string };
   /** Bank details for monetary gifts (supplied by the couple). */
   gifts: { bank: string; accountName: string; accountNumber: string; currency: string } | null;
   social: { label: string; href: string }[];
@@ -228,6 +230,10 @@ export const wedding: WeddingConfig = {
       "Two hearts, one beautiful journey, and a lifetime of memories waiting to be made. We cannot wait to celebrate this special chapter with you.",
     photo: "/photos/trad-couple-fan.jpg",
   },
+
+  // Switched from Google Drive to Cloudinary on the wedding day (19 Dec 2026).
+  // Disable the "noble_wedding" upload preset in Cloudinary once uploads are finished.
+  uploads: { cloudName: "ddgbocsy9", uploadPreset: "noble_wedding", folder: "wedding-guest-uploads" },
 
   gifts: {
     bank: "Access Bank",

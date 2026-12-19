@@ -21,8 +21,8 @@ export const VIDEO_TYPES = [
 
 export type AllowedMime = (typeof IMAGE_TYPES)[number] | (typeof VIDEO_TYPES)[number];
 
-export const MAX_IMAGE_BYTES = 30 * 1024 * 1024; // 30 MB
-export const MAX_VIDEO_BYTES = 750 * 1024 * 1024; // 750 MB
+export const MAX_IMAGE_BYTES = 50 * 1024 * 1024; // 50 MB before in-browser shrinking
+export const MAX_VIDEO_BYTES = 100 * 1024 * 1024; // 100 MB: Cloudinary free plan limit
 export const MAX_FILES_PER_BATCH = 20;
 
 const EXT_TO_MIME: Record<string, AllowedMime> = {
@@ -112,4 +112,32 @@ export function signatureMatches(mime: AllowedMime, head: Uint8Array): boolean {
       return mime === "video/quicktime" && ["wide", "moov", "mdat", "free", "skip", "pnot"].includes(ascii(4, 8));
     }
   }
+}
+
+/* ---- Guest upload box (Cloudinary): any photo or video format, nothing else. ---- */
+
+const IMAGE_EXTS = new Set(
+  "jpg jpeg jpe jfif png gif webp heic heif avif bmp tif tiff ico jxl jp2 dng cr2 cr3 nef arw raf orf rw2 pef srw".split(" "),
+);
+const VIDEO_EXTS = new Set("mp4 m4v mov qt 3gp 3g2 webm mkv avi wmv mpg mpeg mpe ts mts m2ts flv ogv vob".split(" "));
+
+/** File picker filter: all photos and videos (plus extensions phones sometimes leave unlabelled). */
+export const MEDIA_ACCEPT_ATTR = ["image/*", "video/*", ...[...IMAGE_EXTS, ...VIDEO_EXTS].map((e) => `.${e}`)].join(",");
+
+/**
+ * "image" or "video" for any photo or video format; null for everything else (PDFs, documents,
+ * archives, audio...). SVG is refused: it's a drawing format that can contain code, not a photo.
+ */
+export function mediaKind(name: string, reportedType: string): "image" | "video" | null {
+  const type = reportedType.toLowerCase();
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  if (type === "image/svg+xml" || ext === "svg" || ext === "svgz") return null;
+  if (type.startsWith("image/")) return "image";
+  if (type.startsWith("video/")) return "video";
+  // Phones often report "" or application/octet-stream for HEIC, MOV, RAW...: use the extension.
+  if (!type || type === "application/octet-stream") {
+    if (IMAGE_EXTS.has(ext)) return "image";
+    if (VIDEO_EXTS.has(ext)) return "video";
+  }
+  return null;
 }

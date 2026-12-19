@@ -6,6 +6,8 @@
  *
  *   npm run google:connect                 creates a new private folder (recommended)
  *   npm run google:connect -- --folder ID  uses an existing folder you own
+ *   npm run google:connect -- --folder ID --allow-public
+ *                                          uses a folder you can edit, even if link-shared
  *
  * Requires GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (an OAuth client of type
  * "Desktop app") in .env.local. Prints the values to put in your hosting
@@ -24,6 +26,8 @@ if (!clientId || !clientSecret) {
 
 const folderArg = process.argv.indexOf("--folder");
 const existingFolder = folderArg > -1 ? process.argv[folderArg + 1] : undefined;
+// Accept a folder shared with "anyone with the link" (uploads will be visible to anyone with it).
+const allowPublic = process.argv.includes("--allow-public");
 const FOLDER_NAME = "Guest Memories — Chinwe & Ogbonnaya (private)";
 
 // drive.file only lets the website touch files it created itself: the least
@@ -132,15 +136,31 @@ if (folderId) {
     `https://www.googleapis.com/drive/v3/files/${folderId}/permissions?fields=permissions(type,role)`,
     { headers: auth },
   );
-  if (!permsRes.ok) {
+  if (!permsRes.ok && !allowPublic) {
     console.error(`Couldn't open folder ${folderId} (${permsRes.status}). Check the ID and that this account owns it.`);
     process.exit(1);
   }
-  const perms = (await permsRes.json()) as { permissions: { type: string }[] };
-  if (perms.permissions.some((p) => p.type === "anyone")) {
+  // Editors may not be allowed to read sharing settings; with --allow-public that's fine.
+  const perms = (permsRes.ok ? await permsRes.json() : { permissions: [] }) as { permissions: { type: string }[] };
+  const capRes = await fetch(`https://www.googleapis.com/drive/v3/files/${folderId}?fields=name,capabilities(canAddChildren)`, {
+    headers: auth,
+  });
+  const cap = (await capRes.json()) as { name?: string; capabilities?: { canAddChildren?: boolean } };
+  if (!cap.capabilities?.canAddChildren) {
+    console.error(
+      `\n✗ This Google account can't add files to "${cap.name ?? folderId}".\n` +
+        "  Ask the folder's owner to share it with this account as Editor, then run this again.",
+    );
+    process.exit(1);
+  }
+  console.log(`2. Using folder "${cap.name}" (this account can add files).`);
+  if (allowPublic && perms.permissions.some((p) => p.type === "anyone")) {
+    console.warn("   ⚠ The folder is shared with 'Anyone with the link': guest uploads will be visible to anyone with that link.");
+  } else if (perms.permissions.some((p) => p.type === "anyone")) {
     console.error(
       "\n✗ That folder is shared with 'Anyone with the link', so guests' private uploads would be public.\n" +
-        "  Turn off link sharing for it, or run without --folder to create a new private folder.",
+        "  Turn off link sharing for it, run without --folder to create a new private folder,\n" +
+        "  or add --allow-public to use it anyway.",
     );
     process.exit(1);
   }

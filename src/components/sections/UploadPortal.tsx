@@ -3,16 +3,9 @@
 import { AnimatePresence, motion } from "motion/react";
 import { AlertCircle, Check, CloudUpload, Film, ImageIcon, Loader2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
-import {
-  ACCEPT_ATTR,
-  MAX_FILES_PER_BATCH,
-  MAX_IMAGE_BYTES,
-  MAX_VIDEO_BYTES,
-  kindOf,
-  maxBytesFor,
-  resolveMime,
-} from "@/lib/upload-policy";
+import { MAX_FILES_PER_BATCH, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, MEDIA_ACCEPT_ATTR, mediaKind } from "@/lib/upload-policy";
 import { formatBytes } from "@/lib/format";
+import { wedding } from "@/content/wedding";
 import { SectionHeading } from "../ui/SectionHeading";
 import { Reveal } from "../ui/Reveal";
 
@@ -31,29 +24,66 @@ interface Item {
 const PARALLEL = 3;
 const BROWSER_PREVIEWABLE = ["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/webm", "video/quicktime"];
 
-/**
- * Sends the file into its Google Drive resumable-upload session, reporting
- * progress (fetch() can't). Resolves with the Drive file id Google returns.
- */
-function putToDrive(sessionUrl: string, file: File, contentType: string, onProgress: (p: number) => void): Promise<string> {
+/** Cloudinary free plan: photos over 10 MB or 25 megapixels are refused, so shrink those first. */
+const CLOUD_IMAGE_MAX_BYTES = 9.5 * 1024 * 1024;
+const CLOUD_IMAGE_MAX_PIXELS = 24_000_000;
+const SHRINK_LONG_SIDE = 4000;
+
+/** Returns the photo as is, or a resized JPEG if it's too big for Cloudinary. */
+async function prepareImage(file: File): Promise<Blob> {
+  let bmp: ImageBitmap;
+  try {
+    bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    return file; // the browser can't decode it (e.g. HEIC on Chrome): send as is
+  }
+  const { width: w, height: h } = bmp;
+  if (file.size <= CLOUD_IMAGE_MAX_BYTES && w * h <= CLOUD_IMAGE_MAX_PIXELS) {
+    bmp.close();
+    return file;
+  }
+  const scale = Math.min(1, SHRINK_LONG_SIDE / Math.max(w, h));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.88));
+  return blob ?? file;
+}
+
+/** Cloudinary context values: "|" and "=" must be escaped. */
+const ctx = (v: string) => v.replace(/([|=])/g, "\\$1").slice(0, 500);
+
+/** Uploads one file straight to Cloudinary, reporting progress (fetch() can't). */
+function uploadToCloudinary(
+  file: Blob,
+  fileName: string,
+  meta: { guestName: string; caption: string },
+  onProgress: (p: number) => void,
+): Promise<void> {
+  const { cloudName, uploadPreset, folder } = wedding.uploads;
+  const form = new FormData();
+  form.append("file", file, fileName);
+  form.append("upload_preset", uploadPreset);
+  form.append("asset_folder", folder);
+  form.append("tags", "guest-upload");
+  form.append("context", `guest=${ctx(meta.guestName || "A guest")}|caption=${ctx(meta.caption)}|original=${ctx(fileName)}`);
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("PUT", sessionUrl);
-    xhr.setRequestHeader("Content-Type", contentType);
+    xhr.open("POST", `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onload = () => {
-      if (xhr.status === 200 || xhr.status === 201) {
-        try {
-          const id = (JSON.parse(xhr.responseText) as { id?: string }).id;
-          if (id) return resolve(id);
-        } catch {}
-        return reject(new Error("Upload finished but Google Drive didn't confirm it"));
-      }
-      reject(new Error(`Upload failed (${xhr.status})`));
+      if (xhr.status === 200) return resolve();
+      let msg = `Upload failed (${xhr.status})`;
+      try {
+        msg = (JSON.parse(xhr.responseText) as { error?: { message?: string } }).error?.message ?? msg;
+      } catch {}
+      reject(new Error(msg));
     };
     xhr.onerror = () => reject(new Error("Network error. Please check your connection."));
     xhr.ontimeout = () => reject(new Error("The upload timed out"));
-    xhr.send(file);
+    xhr.send(form);
   });
 }
 
@@ -82,13 +112,14 @@ export function UploadPortal() {
     const rejected: string[] = [];
     const next: Item[] = [];
     for (const file of Array.from(files)) {
-      const mime = resolveMime(file.name, file.type);
-      if (!mime) {
-        rejected.push(`${file.name} (unsupported format)`);
+      const kind = mediaKind(file.name, file.type);
+      if (!kind) {
+        rejected.push(`${file.name} (only photos and videos can be shared)`);
         continue;
       }
-      if (file.size > maxBytesFor(mime)) {
-        rejected.push(`${file.name} (larger than ${formatBytes(maxBytesFor(mime))})`);
+      const max = kind === "image" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
+      if (file.size > max) {
+        rejected.push(`${file.name} (larger than ${formatBytes(max)})`);
         continue;
       }
       if (file.size === 0) {
@@ -98,8 +129,8 @@ export function UploadPortal() {
       next.push({
         key: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2, 7)}`,
         file,
-        kind: kindOf(mime),
-        preview: BROWSER_PREVIEWABLE.includes(mime) ? URL.createObjectURL(file) : null,
+        kind,
+        preview: BROWSER_PREVIEWABLE.includes(file.type.toLowerCase()) ? URL.createObjectURL(file) : null,
         progress: 0,
         state: "queued",
       });
@@ -129,74 +160,30 @@ export function UploadPortal() {
     if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
   };
 
-  async function upload() {
-    const todo = items.filter((i) => i.state === "queued" || i.state === "error");
+  async function upload(includeFailed = false) {
+    const todo = items.filter((i) => i.state === "queued" || (includeFailed && i.state === "error"));
     if (!todo.length || busy) return;
     setBusy(true);
-    setNotice(null);
+    // Keep any "file skipped" message visible while the rest uploads; clear it only on Retry.
+    if (includeFailed) setNotice(null);
     todo.forEach((i) => patch(i.key, { state: "uploading", progress: 0, error: undefined }));
 
     try {
-      const signRes = await fetch("/api/uploads/sign", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          guestName,
-          caption,
-          files: todo.map((i) => ({ name: i.file.name, type: i.file.type, size: i.file.size })),
-          website: "",
-        }),
-      });
-      const signed = (await signRes.json().catch(() => ({}))) as {
-        batchId?: string;
-        items?: { uploadUrl: string }[];
-        error?: string;
-      };
-      if (!signRes.ok || !signed.batchId || !signed.items) {
-        throw new Error(signed.error ?? "We couldn't start the upload. Please try again.");
-      }
-
-      const jobs = todo.map((item, idx) => ({ item, target: signed.items![idx]! }));
-      const uploaded: { key: string; driveFileId: string }[] = [];
-
       // Small worker pool: steady on mobile data, faster on wifi.
       let cursor = 0;
       const worker = async () => {
-        while (cursor < jobs.length) {
-          const { item, target } = jobs[cursor++]!;
+        while (cursor < todo.length) {
+          const item = todo[cursor++]!;
           try {
-            const mime = resolveMime(item.file.name, item.file.type) ?? "application/octet-stream";
-            const driveFileId = await putToDrive(target.uploadUrl, item.file, mime, (p) => patch(item.key, { progress: p }));
-            patch(item.key, { state: "verifying", progress: 1 });
-            uploaded.push({ key: item.key, driveFileId });
+            const body = item.kind === "image" ? await prepareImage(item.file) : item.file;
+            await uploadToCloudinary(body, item.file.name, { guestName, caption }, (p) => patch(item.key, { progress: p }));
+            patch(item.key, { state: "done", progress: 1 });
           } catch (err) {
             patch(item.key, { state: "error", error: err instanceof Error ? err.message : "Upload failed" });
           }
         }
       };
-      await Promise.all(Array.from({ length: Math.min(PARALLEL, jobs.length) }, worker));
-
-      if (uploaded.length) {
-        const doneRes = await fetch("/api/uploads/complete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            batchId: signed.batchId,
-            driveFileIds: uploaded.map((u) => u.driveFileId),
-          }),
-        });
-        const done = (await doneRes.json().catch(() => ({}))) as { results?: { driveFileId: string; status: string }[] };
-        const byId = new Map(done.results?.map((r) => [r.driveFileId, r.status]));
-        for (const u of uploaded) {
-          const s = byId.get(u.driveFileId);
-          if (s === "ready") patch(u.key, { state: "done" });
-          else
-            patch(u.key, {
-              state: "error",
-              error: s === "rejected" ? "This file didn't pass our safety check" : "We couldn't confirm this upload",
-            });
-        }
-      }
+      await Promise.all(Array.from({ length: Math.min(PARALLEL, todo.length) }, worker));
     } catch (err) {
       todo.forEach((i) =>
         patch(i.key, { state: "error", error: err instanceof Error ? err.message : "Upload failed" }),
@@ -205,6 +192,12 @@ export function UploadPortal() {
       setBusy(false);
     }
   }
+
+  // Seamless: start uploading as soon as files are chosen (also picks up files added mid-upload).
+  useEffect(() => {
+    if (!busy && items.some((i) => i.state === "queued")) void upload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, busy]);
 
   // Summarise once the batch settles.
   useEffect(() => {
@@ -222,7 +215,7 @@ export function UploadPortal() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busy]);
 
-  const pendingCount = items.filter((i) => i.state === "queued" || i.state === "error").length;
+  const failedCount = items.filter((i) => i.state === "error").length;
   const allDone = items.length > 0 && items.every((i) => i.state === "done");
   const overall = items.length ? items.reduce((s, i) => s + (i.state === "done" ? 1 : i.progress), 0) / items.length : 0;
 
@@ -243,6 +236,16 @@ export function UploadPortal() {
       </SectionHeading>
 
       <Reveal className="mx-auto mt-14 max-w-3xl">
+        <div className="mb-6 grid gap-6 sm:grid-cols-2">
+          <div>
+            <label htmlFor="guestName" className="field-label">Your name (optional)</label>
+            <input id="guestName" value={guestName} onChange={(e) => setGuestName(e.target.value)} maxLength={80} autoComplete="name" className="field" />
+          </div>
+          <div>
+            <label htmlFor="caption" className="field-label">Caption (optional)</label>
+            <input id="caption" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={500} className="field" placeholder="e.g. The first dance!" />
+          </div>
+        </div>
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -263,13 +266,13 @@ export function UploadPortal() {
             </button>
           </p>
           <p className="mt-2 text-sm text-ink-soft">
-            Photos up to {formatBytes(MAX_IMAGE_BYTES)}, videos up to {formatBytes(MAX_VIDEO_BYTES)}. Up to {MAX_FILES_PER_BATCH} files at a time.
+            Uploads start straight away. Photos up to {formatBytes(MAX_IMAGE_BYTES)}, videos up to {formatBytes(MAX_VIDEO_BYTES)}. Up to {MAX_FILES_PER_BATCH} files at a time.
           </p>
           <input
             ref={inputRef}
             type="file"
             multiple
-            accept={ACCEPT_ATTR}
+            accept={MEDIA_ACCEPT_ATTR}
             className="sr-only"
             aria-label="Choose photos and videos"
             onChange={(e) => {
@@ -352,18 +355,6 @@ export function UploadPortal() {
                 </div>
               )}
 
-              {!allDone && (
-                <div className="mt-8 grid gap-6 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="guestName" className="field-label">Your name (optional)</label>
-                    <input id="guestName" value={guestName} onChange={(e) => setGuestName(e.target.value)} maxLength={80} autoComplete="name" className="field" disabled={busy} />
-                  </div>
-                  <div>
-                    <label htmlFor="caption" className="field-label">Caption (optional)</label>
-                    <input id="caption" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={500} className="field" placeholder="e.g. The first dance!" disabled={busy} />
-                  </div>
-                </div>
-              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -385,23 +376,16 @@ export function UploadPortal() {
               Share more memories
             </button>
           ) : (
-            pendingCount > 0 && (
-              <button type="button" className="btn-primary" onClick={upload} disabled={busy}>
-                {busy ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" /> Uploading
-                  </>
-                ) : items.some((i) => i.state === "error") ? (
-                  `Retry ${pendingCount} file${pendingCount > 1 ? "s" : ""}`
-                ) : (
-                  `Upload ${pendingCount} file${pendingCount > 1 ? "s" : ""}`
-                )}
+            !busy &&
+            failedCount > 0 && (
+              <button type="button" className="btn-primary" onClick={() => void upload(true)}>
+                Retry {failedCount} file{failedCount > 1 ? "s" : ""}
               </button>
             )
           )}
         </div>
         <p className="mt-6 text-center text-xs text-ink-soft/80">
-          Your uploads are saved privately to the couple&apos;s Google Drive. Only they can see them.
+          Your uploads are saved privately for the couple. Only they can see them.
         </p>
       </Reveal>
     </section>

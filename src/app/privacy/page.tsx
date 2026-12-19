@@ -32,7 +32,7 @@ export default function PrivacyPage() {
 
       <h2>Where it goes</h2>
       <p>
-        RSVPs are saved to a private Google Sheet, and uploads to a private Google Drive folder, both owned by the
+        RSVPs are saved to a private Google Sheet, and uploads to a private Cloudinary media library, both owned by the
         couple. Only the couple (and anyone they choose to share them with) can see them. The website itself keeps no
         copy and has no database.
       </p>
